@@ -1,0 +1,77 @@
+% Step 2: Filter blurry and no-face images from dataset
+% Keeps only clean, clear, single-face images
+
+dataset_path = "C:\Users\thanm\OneDrive\Desktop\dNi\splitImages";
+removed_folder = "C:\Users\thanm\OneDrive\Desktop\dNi\removedFrames"
+;  % bad images moved here, not deleted
+
+if ~exist(removed_folder, 'dir')
+    mkdir(removed_folder);
+end
+
+faceDetector = vision.CascadeObjectDetector();
+faceDetector.MergeThreshold = 3;  % slightly sensitive for varied angles
+
+students = dir(dataset_path);
+students = students([students.isdir] & ~startsWith({students.name}, '.'));
+
+total_kept = 0;
+total_removed = 0;
+
+for i = 1:length(students)
+    student_name = students(i).name;
+    folder = fullfile(dataset_path, student_name);
+
+    img_files = [dir(fullfile(folder, '*.jpg')); dir(fullfile(folder, '*.png'))];
+
+    kept = 0;
+    removed = 0;
+
+    for j = 1:length(img_files)
+        img_path = fullfile(folder, img_files(j).name);
+
+        try
+            img = imread(img_path);
+
+            % --- Blur Check (Laplacian variance) ---
+            if size(img, 3) == 3
+                gray = rgb2gray(img);
+            else
+                gray = img;
+            end
+
+            gray_double = double(gray);
+            laplacian = del2(gray_double);
+            blur_score = var(laplacian(:));
+
+            is_blurry = blur_score < 5;  % tune this if too aggressive
+
+            % --- Face Count Check ---
+            bboxes = step(faceDetector, gray);
+            num_faces = size(bboxes, 1);
+
+            % --- Decision ---
+            if is_blurry || num_faces ~= 1
+                % Move to removed folder instead of deleting
+                dest = fullfile(removed_folder, student_name);
+                if ~exist(dest, 'dir')
+                    mkdir(dest);
+                end
+                movefile(img_path, fullfile(dest, img_files(j).name));
+                removed = removed + 1;
+            else
+                kept = kept + 1;
+            end
+
+        catch e
+            fprintf('  Error reading %s: %s\n', img_files(j).name, e.message);
+        end
+    end
+
+    fprintf('%-20s → kept: %d  removed: %d\n', student_name, kept, removed);
+    total_kept   = total_kept + kept;
+    total_removed = total_removed + removed;
+end
+
+fprintf('\nTotal kept: %d  |  Total removed: %d\n', total_kept, total_removed);
+fprintf('Bad images moved to "%s" (not deleted — safe to review)\n', removed_folder);

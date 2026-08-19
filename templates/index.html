@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e40af, #7c3aed);
+            padding: 20px 30px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .header h1 { font-size: 26px; font-weight: 700; }
+        .header p  { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+
+        /* Main container */
+        .container { max-width: 900px; margin: 0 auto; padding: 30px 20px; }
+
+        /* Upload card */
+        .upload-card {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            border: 2px dashed #334155;
+            transition: border-color 0.3s;
+            margin-bottom: 24px;
+        }
+        .upload-card:hover { border-color: #6366f1; }
+
+        .upload-icon { font-size: 48px; margin-bottom: 12px; }
+
+        .upload-card h2 {
+            font-size: 20px;
+            margin-bottom: 8px;
+            color: #f1f5f9;
+        }
+        .upload-card p {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 20px;
+        }
+
+        #photoInput { display: none; }
+
+        .btn-upload {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 10px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        .btn-upload:hover { transform: scale(1.03); opacity: 0.9; }
+
+        /* Preview */
+        #preview-container { margin: 16px 0; display: none; }
+        #preview {
+            max-width: 100%;
+            border-radius: 10px;
+            max-height: 300px;
+            object-fit: contain;
+        }
+
+        /* Status */
+        #status {
+            margin: 12px 0;
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #334155;
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 12px auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Results */
+        #results { display: none; }
+
+        /* Stats row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .stat-label { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
+        .green  { color: #22c55e; }
+        .red    { color: #ef4444; }
+        .yellow { color: #f59e0b; }
+
+        /* Result image */
+        .result-image-card {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        .result-image-card h3 {
+            margin-bottom: 12px;
+            color: #94a3b8;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+        #result-image {
+            max-width: 100%;
+            border-radius: 10px;
+            max-height: 500px;
+            object-fit: contain;
+        }
+
+        /* Attendance lists */
+        .lists-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .list-card {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 20px;
+        }
+        .list-card h3 {
+            font-size: 14px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #334155;
+        }
+        .present-title { color: #22c55e; }
+        .absent-title  { color: #ef4444; }
+
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #1e293b;
+            font-size: 13px;
+        }
+        .student-name { color: #e2e8f0; }
+        .confidence-badge {
+            background: #064e3b;
+            color: #34d399;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+        .absent-badge {
+            background: #450a0a;
+            color: #fca5a5;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        /* Download button */
+        .btn-download {
+            display: block;
+            width: 100%;
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 15px;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            transition: transform 0.2s;
+            margin-bottom: 16px;
+        }
+        .btn-download:hover { transform: scale(1.02); }
+
+        /* New photo button */
+        .btn-new {
+            display: block;
+            width: 100%;
+            background: #1e293b;
+            color: #94a3b8;
+            border: 1px solid #334155;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            text-align: center;
+            transition: background 0.2s;
+        }
+        .btn-new:hover { background: #334155; }
+
+        /* Error */
+        .error-card {
+            background: #450a0a;
+            border: 1px solid #ef4444;
+            border-radius: 12px;
+            padding: 16px;
+            color: #fca5a5;
+            display: none;
+            margin-bottom: 16px;
+        }
+
+        /* Mobile */
+        @media (max-width: 600px) {
+            .stats-row  { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .lists-row  { grid-template-columns: 1fr; }
+            .stat-number { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>📸 Smart Attendance System</h1>
+    <p>Face Recognition — {{ students|length }} Students Enrolled</p>
+</div>
+
+<div class="container">
+
+    <!-- Upload Section -->
+    <div class="upload-card" id="upload-section">
+        <div class="upload-icon">📷</div>
+        <h2>Upload Group Photo</h2>
+        <p>Take a photo of your classroom and upload it here</p>
+
+        <input type="file" id="photoInput" accept="image/*" capture="environment">
+        <button class="btn-upload"
+                onclick="document.getElementById('photoInput').click()">
+            Choose / Take Photo
+        </button>
+
+        <div id="preview-container">
+            <img id="preview" src="" alt="Preview">
+        </div>
+
+        <div class="spinner" id="spinner"></div>
+        <div id="status">Ready — upload a group photo to start</div>
+        <div class="error-card" id="error-card"></div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="results">
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-number green" id="stat-present">0</div>
+                <div class="stat-label">Present</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number red" id="stat-absent">0</div>
+                <div class="stat-label">Absent</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number yellow" id="stat-detected">0</div>
+                <div class="stat-label">Detected</div>
+            </div>
+        </div>
+
+        <!-- Result Image -->
+        <div class="result-image-card">
+            <h3>Recognition Result</h3>
+            <img id="result-image" src="" alt="Result">
+        </div>
+
+        <!-- Present / Absent Lists -->
+        <div class="lists-row">
+            <div class="list-card">
+                <h3 class="present-title">✅ Present</h3>
+                <div id="present-list"></div>
+            </div>
+            <div class="list-card">
+                <h3 class="absent-title">❌ Absent</h3>
+                <div id="absent-list"></div>
+            </div>
+        </div>
+
+        <!-- Download CSV -->
+        <a class="btn-download" id="download-btn" href="#">
+            ⬇️ Download Attendance CSV
+        </a>
+
+        <!-- New Photo -->
+        <button class="btn-new" onclick="resetUI()">
+            📷 Take New Attendance
+        </button>
+
+    </div>
+</div>
+
+<script>
+    let currentTimestamp = null;
+
+    // Auto-process when file selected
+    document.getElementById('photoInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        // Show preview
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            document.getElementById('preview').src = ev.target.result;
+            document.getElementById('preview-container').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+
+        // Upload and process
+        uploadPhoto(file);
+    });
+
+    async function uploadPhoto(file) {
+        // Show loading
+        document.getElementById('spinner').style.display = 'block';
+        document.getElementById('status').textContent = 'Processing... please wait';
+        document.getElementById('results').style.display = 'none';
+        document.getElementById('error-card').style.display = 'none';
+
+        const formData = new FormData();
+        formData.append('photo', file);
+
+        try {
+            const response = await fetch('/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (data.error) {
+                showError(data.error);
+                return;
+            }
+
+            showResults(data);
+
+        } catch (err) {
+            showError('Error connecting to server: ' + err.message);
+        } finally {
+            document.getElementById('spinner').style.display = 'none';
+        }
+    }
+
+    function showResults(data) {
+        currentTimestamp = data.timestamp;
+
+        // Stats
+        document.getElementById('stat-present').textContent  = data.total_recognized;
+        document.getElementById('stat-absent').textContent   = data.absent.length;
+        document.getElementById('stat-detected').textContent = data.total_detected;
+
+        // Result image
+        document.getElementById('result-image').src =
+            'data:image/jpeg;base64,' + data.image_b64;
+
+        // Present list
+        const presentList = document.getElementById('present-list');
+        presentList.innerHTML = '';
+        data.present.forEach(([name, conf]) => {
+            presentList.innerHTML += `
+                <div class="student-item">
+                    <span class="student-name">${name.replace('_', ' ')}</span>
+                    <span class="confidence-badge">${conf}%</span>
+                </div>`;
+        });
+
+        // Absent list
+        const absentList = document.getElementById('absent-list');
+        absentList.innerHTML = '';
+        data.absent.forEach(name => {
+            absentList.innerHTML += `
+                <div class="student-item">
+                    <span class="student-name">${name.replace('_', ' ')}</span>
+                    <span class="absent-badge">Absent</span>
+                </div>`;
+        });
+
+        // Download button
+        document.getElementById('download-btn').href =
+            '/download/' + data.timestamp;
+
+        // Status
+        document.getElementById('status').textContent =
+            `Done — ${data.date} ${data.time}`;
+
+        // Show results
+        document.getElementById('results').style.display = 'block';
+        document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function showError(msg) {
+        const card = document.getElementById('error-card');
+        card.textContent = '❌ Error: ' + msg;
+        card.style.display = 'block';
+        document.getElementById('status').textContent = 'Something went wrong';
+    }
+
+    function resetUI() {
+        document.getElementById('results').style.display = 'none';
+        document.getElementById('preview-container').style.display = 'none';
+        document.getElementById('preview').src = '';
+        document.getElementById('status').textContent = 'Ready — upload a group photo to start';
+        document.getElementById('photoInput').value = '';
+        document.getElementById('error-card').style.display = 'none';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>

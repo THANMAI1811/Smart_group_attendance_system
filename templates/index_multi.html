@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance — Multi Photo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+        .header { background: linear-gradient(135deg, #1e40af, #7c3aed); padding: 20px 30px; text-align: center; }
+        .header h1 { font-size: 24px; font-weight: 700; }
+        .header p  { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+
+        .container { max-width: 960px; margin: 0 auto; padding: 30px 20px; }
+
+        .upload-card {
+            background: #1e293b; border-radius: 16px; padding: 30px;
+            text-align: center; border: 2px dashed #334155; margin-bottom: 24px;
+        }
+        .upload-icon { font-size: 48px; margin-bottom: 12px; }
+        .upload-card h2 { font-size: 20px; margin-bottom: 8px; }
+        .upload-card p  { font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
+
+        #photosInput  { display: none; }
+        #cameraInput  { display: none; }
+
+        .btn-upload {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white; border: none; padding: 12px 20px;
+            border-radius: 10px; font-size: 14px; cursor: pointer; margin: 6px;
+            transition: transform 0.2s;
+        }
+        .btn-upload:hover { transform: scale(1.03); }
+
+        .btn-process {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: white; border: none; padding: 12px 20px;
+            border-radius: 10px; font-size: 14px; cursor: pointer;
+            margin: 6px; display: none; transition: transform 0.2s;
+        }
+        .btn-process:hover { transform: scale(1.03); }
+
+        .photo-count {
+            background: #334155; color: #94a3b8;
+            padding: 6px 14px; border-radius: 20px;
+            font-size: 12px; margin: 12px 0; display: inline-block;
+        }
+
+        #preview-grid {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 10px; margin: 16px 0;
+        }
+        .preview-item { position: relative; }
+        .preview-item img {
+            width: 100%; height: 110px; object-fit: cover;
+            border-radius: 8px; border: 2px solid #334155;
+        }
+        .remove-btn {
+            position: absolute; top: 4px; right: 4px;
+            background: #ef4444; color: white; border: none;
+            border-radius: 50%; width: 22px; height: 22px;
+            font-size: 13px; cursor: pointer; line-height: 22px; text-align: center;
+        }
+
+        .spinner {
+            display: none; width: 40px; height: 40px;
+            border: 4px solid #334155; border-top-color: #6366f1;
+            border-radius: 50%; animation: spin 0.8s linear infinite; margin: 12px auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #status { font-size: 14px; color: #94a3b8; margin: 10px 0; }
+
+        .error-card {
+            background: #450a0a; border: 1px solid #ef4444;
+            border-radius: 12px; padding: 16px; color: #fca5a5;
+            display: none; margin-top: 12px;
+        }
+
+        #results { display: none; }
+
+        .photo-summaries {
+            display: flex; gap: 10px; flex-wrap: wrap;
+            justify-content: center; margin-bottom: 20px;
+        }
+        .photo-summary-card {
+            background: #1e293b; border-radius: 10px;
+            padding: 12px 18px; text-align: center; min-width: 120px;
+        }
+        .photo-summary-card h4 { font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
+        .photo-summary-card p  { font-size: 13px; }
+
+        .stats-row {
+            display: grid; grid-template-columns: repeat(3,1fr);
+            gap: 16px; margin-bottom: 24px;
+        }
+        .stat-card { background: #1e293b; border-radius: 12px; padding: 20px; text-align: center; }
+        .stat-number { font-size: 36px; font-weight: 700; margin-bottom: 4px; }
+        .stat-label  { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
+        .green  { color: #22c55e; }
+        .red    { color: #ef4444; }
+        .yellow { color: #f59e0b; }
+
+        .result-images-card {
+            background: #1e293b; border-radius: 16px;
+            padding: 20px; margin-bottom: 24px; text-align: center;
+        }
+        .result-images-card h3 {
+            font-size: 14px; color: #94a3b8;
+            text-transform: uppercase; margin-bottom: 12px;
+        }
+        .carousel-img {
+            max-width: 100%; border-radius: 10px;
+            max-height: 500px; object-fit: contain; display: none;
+        }
+        .carousel-img.active { display: block; }
+        .carousel-controls {
+            margin-top: 12px; display: flex;
+            justify-content: center; gap: 10px; align-items: center;
+        }
+        .carousel-btn {
+            background: #334155; color: white; border: none;
+            padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px;
+        }
+        .carousel-indicator { font-size: 13px; color: #94a3b8; }
+
+        .lists-row {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 16px; margin-bottom: 24px;
+        }
+        .list-card { background: #1e293b; border-radius: 16px; padding: 20px; }
+        .list-card h3 {
+            font-size: 14px; text-transform: uppercase;
+            margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #334155;
+        }
+        .present-title { color: #22c55e; }
+        .absent-title  { color: #ef4444; }
+        .student-item  {
+            display: flex; justify-content: space-between;
+            align-items: center; padding: 8px 0;
+            border-bottom: 1px solid #1e293b; font-size: 13px;
+        }
+        .confidence-badge {
+            background: #064e3b; color: #34d399;
+            padding: 2px 8px; border-radius: 20px; font-size: 11px;
+        }
+        .absent-badge {
+            background: #450a0a; color: #fca5a5;
+            padding: 2px 8px; border-radius: 20px; font-size: 11px;
+        }
+
+        .btn-download {
+            display: block; width: 100%;
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: white; border: none; padding: 14px; border-radius: 10px;
+            font-size: 15px; cursor: pointer; text-align: center;
+            text-decoration: none; margin-bottom: 12px; transition: transform 0.2s;
+        }
+        .btn-download:hover { transform: scale(1.02); }
+
+        .btn-new {
+            display: block; width: 100%; background: #1e293b;
+            color: #94a3b8; border: 1px solid #334155; padding: 12px;
+            border-radius: 10px; font-size: 14px; cursor: pointer; text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            .lists-row  { grid-template-columns: 1fr; }
+            .stats-row  { gap: 8px; }
+            .stat-number { font-size: 26px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>📸 Smart Attendance — Multi Photo</h1>
+    <p>{{ students|length }} Students Enrolled — Upload multiple photos for complete attendance</p>
+</div>
+
+<div class="container">
+
+    <!-- Upload Section -->
+    <div class="upload-card" id="upload-section">
+        <div class="upload-icon">🖼️</div>
+        <h2>Upload Classroom Photos</h2>
+        <p>Select from gallery or click row-wise photos — system merges all results automatically</p>
+
+        <!-- Hidden inputs -->
+        <input type="file" id="photosInput" accept="image/*" multiple>
+        <input type="file" id="cameraInput" accept="image/*" capture="environment">
+
+        <!-- Buttons -->
+        <div>
+            <button class="btn-upload"
+                    onclick="document.getElementById('photosInput').click()">
+                📁 Choose from Gallery
+            </button>
+            <button class="btn-upload"
+                    onclick="document.getElementById('cameraInput').click()">
+                📷 Click Photo
+            </button>
+            <button class="btn-process" id="process-btn" onclick="processPhotos()">
+                ✅ Mark Attendance
+            </button>
+        </div>
+
+        <!-- Photo count -->
+        <div id="photo-count-badge" style="display:none;">
+            <span class="photo-count" id="photo-count-text">0 photos selected</span>
+        </div>
+
+        <!-- Preview grid -->
+        <div id="preview-grid"></div>
+
+        <div class="spinner" id="spinner"></div>
+        <div id="status">Select or click classroom photos to start</div>
+        <div class="error-card" id="error-card"></div>
+    </div>
+
+    <!-- Results -->
+    <div id="results">
+
+        <!-- Per-photo summaries -->
+        <div class="photo-summaries" id="photo-summaries"></div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-number green" id="stat-present">0</div>
+                <div class="stat-label">Present</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number red" id="stat-absent">0</div>
+                <div class="stat-label">Absent</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number yellow" id="stat-detected">0</div>
+                <div class="stat-label">Total Detected</div>
+            </div>
+        </div>
+
+        <!-- Carousel -->
+        <div class="result-images-card">
+            <h3>Recognition Results — Browse each photo</h3>
+            <div id="carousel-images"></div>
+            <div class="carousel-controls">
+                <button class="carousel-btn" onclick="prevPhoto()">◀ Prev</button>
+                <span class="carousel-indicator" id="carousel-indicator">1 / 1</span>
+                <button class="carousel-btn" onclick="nextPhoto()">Next ▶</button>
+            </div>
+        </div>
+
+        <!-- Present / Absent lists -->
+        <div class="lists-row">
+            <div class="list-card">
+                <h3 class="present-title">✅ Present</h3>
+                <div id="present-list"></div>
+            </div>
+            <div class="list-card">
+                <h3 class="absent-title">❌ Absent</h3>
+                <div id="absent-list"></div>
+            </div>
+        </div>
+
+        <a class="btn-download" id="download-btn" href="#">
+            ⬇️ Download Attendance CSV
+        </a>
+        <button class="btn-new" onclick="resetUI()">
+            📷 Take New Attendance
+        </button>
+
+    </div>
+</div>
+
+<script>
+    let selectedFiles  = [];
+    let carouselIndex  = 0;
+    let carouselImages = [];
+
+    // Gallery selection
+    document.getElementById('photosInput').addEventListener('change', function(e) {
+        const files = Array.from(e.target.files);
+        if (!files.length) return;
+        selectedFiles = selectedFiles.concat(files);
+        showPreviews();
+    });
+
+    // Camera capture — adds to existing selection
+    document.getElementById('cameraInput').addEventListener('change', function(e) {
+        const files = Array.from(e.target.files);
+        if (!files.length) return;
+        selectedFiles = selectedFiles.concat(files);
+        showPreviews();
+    });
+
+    function showPreviews() {
+        const grid  = document.getElementById('preview-grid');
+        const badge = document.getElementById('photo-count-badge');
+
+        grid.innerHTML = '';
+        grid.style.display = 'grid';
+        badge.style.display = 'block';
+
+        document.getElementById('photo-count-text').textContent =
+            `${selectedFiles.length} photo${selectedFiles.length > 1 ? 's' : ''} selected`;
+
+        selectedFiles.forEach((file, idx) => {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const div = document.createElement('div');
+                div.className = 'preview-item';
+                div.id = `preview-${idx}`;
+                div.innerHTML = `
+                    <img src="${ev.target.result}" alt="Photo ${idx+1}">
+                    <button class="remove-btn" onclick="removePhoto(${idx})">×</button>`;
+                grid.appendChild(div);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('process-btn').style.display = 'inline-block';
+        document.getElementById('status').textContent =
+            `${selectedFiles.length} photo(s) ready — click Mark Attendance`;
+    }
+
+    function removePhoto(idx) {
+        selectedFiles.splice(idx, 1);
+        if (selectedFiles.length === 0) {
+            resetUI();
+        } else {
+            showPreviews();
+        }
+    }
+
+    async function processPhotos() {
+        if (!selectedFiles.length) return;
+
+        document.getElementById('spinner').style.display   = 'block';
+        document.getElementById('process-btn').style.display = 'none';
+        document.getElementById('status').textContent =
+            `Processing ${selectedFiles.length} photo(s)... please wait`;
+        document.getElementById('results').style.display   = 'none';
+        document.getElementById('error-card').style.display = 'none';
+
+        const formData = new FormData();
+        selectedFiles.forEach(file => formData.append('photos', file));
+
+        try {
+            const response = await fetch('/upload', { method: 'POST', body: formData });
+            const data     = await response.json();
+            if (data.error) { showError(data.error); return; }
+            showResults(data);
+        } catch (err) {
+            showError('Connection error: ' + err.message);
+        } finally {
+            document.getElementById('spinner').style.display = 'none';
+        }
+    }
+
+    function showResults(data) {
+        document.getElementById('stat-present').textContent  = data.total_recognized;
+        document.getElementById('stat-absent').textContent   = data.absent.length;
+        document.getElementById('stat-detected').textContent = data.total_detected;
+
+        // Per-photo summaries
+        const summaryDiv = document.getElementById('photo-summaries');
+        summaryDiv.innerHTML = '';
+        data.photo_summaries.forEach(s => {
+            summaryDiv.innerHTML += `
+                <div class="photo-summary-card">
+                    <h4>${s.photo}</h4>
+                    <p>👤 ${s.detected} detected</p>
+                    <p>✅ ${s.recognized} recognized</p>
+                </div>`;
+        });
+
+        // Carousel
+        carouselImages = data.images_b64;
+        carouselIndex  = 0;
+        const carousel = document.getElementById('carousel-images');
+        carousel.innerHTML = '';
+        carouselImages.forEach((b64, i) => {
+            const img = document.createElement('img');
+            img.className = `carousel-img ${i === 0 ? 'active' : ''}`;
+            img.src = `data:image/jpeg;base64,${b64}`;
+            img.alt = `Result ${i+1}`;
+            carousel.appendChild(img);
+        });
+        updateCarouselIndicator();
+
+        // Present list
+        const presentList = document.getElementById('present-list');
+        presentList.innerHTML = '';
+        data.present.forEach(([name, conf]) => {
+            presentList.innerHTML += `
+                <div class="student-item">
+                    <span>${name.replace(/_/g,' ')}</span>
+                    <span class="confidence-badge">${conf}%</span>
+                </div>`;
+        });
+
+        // Absent list
+        const absentList = document.getElementById('absent-list');
+        absentList.innerHTML = '';
+        data.absent.forEach(name => {
+            absentList.innerHTML += `
+                <div class="student-item">
+                    <span>${name.replace(/_/g,' ')}</span>
+                    <span class="absent-badge">Absent</span>
+                </div>`;
+        });
+
+        document.getElementById('download-btn').href = '/download/' + data.timestamp;
+        document.getElementById('status').textContent =
+            `Done — ${data.total_photos} photos processed — ${data.date} ${data.time}`;
+        document.getElementById('results').style.display = 'block';
+        document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function nextPhoto() {
+        carouselIndex = (carouselIndex + 1) % carouselImages.length;
+        updateCarousel();
+    }
+    function prevPhoto() {
+        carouselIndex = (carouselIndex - 1 + carouselImages.length) % carouselImages.length;
+        updateCarousel();
+    }
+    function updateCarousel() {
+        document.querySelectorAll('.carousel-img').forEach((img, i) => {
+            img.classList.toggle('active', i === carouselIndex);
+        });
+        updateCarouselIndicator();
+    }
+    function updateCarouselIndicator() {
+        document.getElementById('carousel-indicator').textContent =
+            `${carouselIndex+1} / ${carouselImages.length}`;
+    }
+
+    function showError(msg) {
+        const card = document.getElementById('error-card');
+        card.textContent = '❌ ' + msg;
+        card.style.display = 'block';
+        document.getElementById('status').textContent = 'Something went wrong';
+        document.getElementById('process-btn').style.display = 'inline-block';
+    }
+
+    function resetUI() {
+        selectedFiles = [];
+        document.getElementById('results').style.display       = 'none';
+        document.getElementById('preview-grid').style.display  = 'none';
+        document.getElementById('preview-grid').innerHTML       = '';
+        document.getElementById('photo-count-badge').style.display = 'none';
+        document.getElementById('process-btn').style.display   = 'none';
+        document.getElementById('status').textContent =
+            'Select or click classroom photos to start';
+        document.getElementById('photosInput').value  = '';
+        document.getElementById('cameraInput').value  = '';
+        document.getElementById('error-card').style.display = 'none';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+</body>
+</html>
